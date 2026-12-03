@@ -1,0 +1,40 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  qualite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy, llvm-tools-preview
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov,cargo-audit
+      - run: cargo llvm-cov --lcov --output-path lcov.info
+      - run: cargo audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: couverture
+          path: lcov.info
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ndi2026-drame .
+      - name: Taille de l'image et test hors ligne
+        run: |
+          docker image inspect ndi2026-drame --format 'Taille : {{.Size}} octets' | tee -a "$GITHUB_STEP_SUMMARY"
+          docker run -d --rm --name app -p 8080:8080 ndi2026-drame
+          sleep 1
+          curl -sf http://localhost:8080/healthz
+          curl -s http://localhost:8080/ | head -5
+          docker stop app
