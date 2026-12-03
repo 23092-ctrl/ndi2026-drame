@@ -54,6 +54,18 @@ tools/verif_defis.sh https://site-deploye  # site en ligne (depuis un autre rés
 python3 tools/mesure_navigateur.py http://localhost:8080   # mémoire dans Chromium
 ```
 
+## Déploiement Vercel (Prends tes ailes, curl-moi ça)
+
+`vercel/` est un adaptateur de 80 lignes (runtime Rust de Vercel) qui envoie toutes les routes à `ndi::handle` : mêmes pages, même rendu texte/HTML, animation `/anim` en flux. L'image dRAMe n'en dépend pas.
+
+Import du dépôt sur vercel.com : **Root Directory = `vercel`**, garder « Include files outside the root directory » activé, aucun autre réglage. Puis :
+
+```sh
+tools/verif_defis.sh https://<projet>.vercel.app
+```
+
+Limite : les ajouts sont gardés en mémoire par instance Vercel ; une nouvelle instance repart des données de démonstration.
+
 ## Organisation
 
 - `src/view.rs` : modèle de page (blocs Titre, Texte, Tableau, Barres, Formulaire…), sans aucun rendu. Un formulaire devient un `<form>` dans le navigateur et une commande `curl --data-urlencode` dans le terminal.
@@ -61,6 +73,7 @@ python3 tools/mesure_navigateur.py http://localhost:8080   # mémoire dans Chrom
 - `src/render_html.rs`, `src/render_text.rs` : les deux rendus (le texte ne dépasse jamais 80 colonnes).
 - `src/negotiate.rs` : choix HTML ou texte selon `Accept` et `User-Agent` ; `?format=text|html` force le rendu.
 - `src/http.rs` : serveur HTTP/1.1 minimal (bibliothèque standard uniquement).
+- `vercel/` : adaptateur Vercel (`api/app.rs`, `vercel.json`).
 - `src/lib.rs` : les routes (`handle`). `/api/*` renvoie du JSON, `/memoire` affiche l'empreinte mémoire du serveur, `/healthz` sert au contrôle de santé.
 
 ## Ajouter une page ce soir

@@ -38,3 +38,20 @@ jobs:
           curl -sf http://localhost:8080/healthz
           curl -s http://localhost:8080/ | head -5
           docker stop app
+
+  vercel:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vercel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: vercel
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test

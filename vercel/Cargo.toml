@@ -1,0 +1,29 @@
+# Adaptateur Vercel (défis Prends tes ailes et curl-moi ça) : réutilise la
+# bibliothèque `ndi` telle quelle. L'image dRAMe (../Dockerfile) ne dépend pas de ce dossier.
+[package]
+name = "ndi-vercel"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+ndi = { path = ".." }
+vercel_runtime = { version = "2.4", features = ["axum"] }
+tokio = { version = "1", features = ["full"] }
+hyper = { version = "1", features = ["full"] }
+axum = "0.8"
+tower = "0.5"
+
+[dev-dependencies]
+http-body-util = "0.1"
+
+[[bin]]
+name = "app"
+path = "api/app.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
