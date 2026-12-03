@@ -1,0 +1,26 @@
+# Décompresseur de l'image dRAMe : remplace UPX. Contient le programme compressé
+# (payload.bin, produit par tools/pack.py), le décompresse à son adresse d'origine
+# puis lui passe la main avec la pile intacte.
+[package]
+name = "ndi-pack"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "app"
+path = "src/main.rs"
+test = false
+bench = false
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

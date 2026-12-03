@@ -1,0 +1,10 @@
+<!doctype html><html lang=fr><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Le dRAMe de la pénurie</title><style>
+:root{color-scheme:light dark;--f:#0b3;--b:#fff;--t:#123}@media(prefers-color-scheme:dark){:root{--b:#0d1117;--t:#dde}}
+body{margin:0 auto;max-width:42em;padding:1em;font:1.05em/1.5 system-ui,sans-serif;background:var(--b);color:var(--t)}
+h1{color:var(--f);margin:.2em 0}h2{font-size:1.1em;margin-top:1.6em}code{font-size:.95em}
+li{margin:.3em 0}b{color:var(--f)}.k{font-size:2.4em;font-weight:700;color:var(--f)}footer{margin-top:2em;opacity:.7;font-size:.9em}
+</style><h1>Le dRAMe de la pénurie</h1><p>On nous a pris toute la RAM, puis la fibre. Ce site tient quand même debout&nbsp;: il est servi par une image Docker de <span class=k>11,4 Ko</span> sur disque, sans Internet.</p>
+<h2>Ce qu'il y a dans l'image</h2><ul><li>Un seul fichier&nbsp;: <code>/app</code>, un binaire de <b>moins de 3 Ko</b>, qui contient ce serveur HTTP et cette page.</li><li>Aucun système, aucun shell, aucune bibliothèque&nbsp;: <code>FROM scratch</code>, une couche.</li><li>Ni bibliothèque standard ni libc&nbsp;: Rust <code>no_std</code>, 13 appels système Linux écrits à la main.</li></ul>
+<h2>Comment</h2><ul><li>La réponse HTTP complète est calculée à la compilation&nbsp;: le serveur n'alloue jamais de mémoire.</li><li>Un processus par visiteur (<code>fork</code>)&nbsp;: un client lent ne bloque personne, et sa mémoire est rendue au système dès qu'il est servi.</li><li>Docker compte chaque fichier par blocs de 4&nbsp;Ko&nbsp;: le binaire tient dans un seul bloc, contrôlé à la construction.</li><li>Zéro JavaScript, zéro police, zéro image, zéro requête externe&nbsp;: une page, une requête, moins de 3&nbsp;Ko.</li></ul>
+<h2>Bonus&nbsp;: P = NP</h2><p>Soit N = 1. Alors NP = 1 × P = P. ∎<br><small>Valable dans un conteneur de 11,4 Ko&nbsp;; la généralisation ne tient pas dans la RAM qui reste.</small></p>
+<footer>Nuit de l'Info 2026 · défi « Le dRAMe de la pénurie » · <code>docker run -p 8080:8080 …</code></footer>

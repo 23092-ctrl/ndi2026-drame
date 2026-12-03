@@ -1,6 +1,8 @@
 //! Pages de l'application, décrites une fois pour les deux rendus.
 
 use crate::data::Store;
+use crate::num::{fixed, ratio, Dec};
+use crate::prelude::*;
 use crate::view::{Block, Command, Field, Link, Page};
 
 fn nav() -> Vec<Link> {
@@ -65,7 +67,7 @@ pub fn items(store: &Store) -> Page {
                     i.id.to_string(),
                     i.name.clone(),
                     i.category.clone(),
-                    format!("{:.1}", i.value),
+                    i.value.tenths(),
                 ]
             })
             .collect()
@@ -88,17 +90,17 @@ pub fn item(store: &Store, id: u32) -> Option<Page> {
     Some(Page::new(i.name.clone(), nav()).push(Block::KeyValues(vec![
         ("Identifiant".into(), i.id.to_string()),
         ("Catégorie".into(), i.category),
-        ("Valeur".into(), format!("{:.1}", i.value)),
+        ("Valeur".into(), i.value.tenths()),
     ])))
 }
 
 pub fn stats(store: &Store) -> Page {
     let totals = store.totals_by_category();
-    let sum: f64 = totals.iter().map(|(_, v)| v).sum();
+    let sum = Dec(totals.iter().map(|(_, v)| v.0).sum());
     Page::new("Statistiques", nav())
         .push(Block::KeyValues(vec![
             ("Éléments".into(), store.len().to_string()),
-            ("Total".into(), format!("{sum:.1}")),
+            ("Total".into(), sum.tenths()),
         ]))
         .push(Block::Heading("Total par catégorie".into()))
         .push(Block::Bars(totals))
@@ -106,13 +108,24 @@ pub fn stats(store: &Store) -> Page {
 
 /// Empreinte mémoire du serveur, lue dans /proc/self/status (Linux).
 /// Limite fixée par le défi « Prends tes ailes ! ».
-pub const LIMIT_KB: f64 = 300.0 * 1024.0;
+pub const LIMIT_KB: u64 = 300 * 1024;
+
+#[cfg(feature = "std")]
+const RUNTIME: [&str; 2] = [
+    "Zéro dépendance : serveur HTTP écrit avec la seule bibliothèque standard Rust.",
+    "Un thread par connexion avec une pile de 128 Ko, 64 connexions simultanées au plus.",
+];
+#[cfg(not(feature = "std"))]
+const RUNTIME: [&str; 2] = [
+    "Ni bibliothèque standard ni libc : appels système Linux directs, binaire de 38 Ko.",
+    "Un processus par connexion (fork), 64 au plus : sa mémoire est rendue entière au système à la fin de la requête.",
+];
 
 /// Techniques de sobriété mémoire, présentées au jury.
 pub const TECHNIQUES: &[&str] = &[
-    "Zéro dépendance : serveur HTTP écrit avec la seule bibliothèque standard Rust.",
+    RUNTIME[0],
+    RUNTIME[1],
     "Pas de ramasse-miettes ni de runtime asynchrone : la mémoire est libérée dès la fin de chaque requête.",
-    "Un thread par connexion avec une pile de 128 Ko, 64 connexions simultanées au plus.",
     "Requêtes bornées (en-têtes 8 Ko, corps 16 Ko) et délai de 5 s : un client ne peut pas gonfler la mémoire.",
     "Lecture des données sous verrou, sans copie de la collection à chaque requête.",
     "HTML rendu par le serveur : zéro JavaScript, une seule requête par page, CSS de 2 Ko intégrée.",
@@ -139,7 +152,7 @@ pub fn memory(status: Option<&str>, page_bytes: usize) -> Page {
             };
             let kb = |v: &Option<String>| {
                 v.as_deref()
-                    .and_then(|v| v.split_whitespace().next()?.parse::<f64>().ok())
+                    .and_then(|v| v.split_whitespace().next()?.parse::<u64>().ok())
             };
             let (rss, peak) = (field("VmRSS"), field("VmHWM"));
             let mut kv = vec![];
@@ -155,7 +168,8 @@ pub fn memory(status: Option<&str>, page_bytes: usize) -> Page {
             if let Some(p) = kb(&peak) {
                 kv.push((
                     "Part de la limite (300 Mo)".into(),
-                    format!("{:.3} %", p / LIMIT_KB * 100.0),
+                    // Millièmes de pour cent.
+                    format!("{} %", fixed(ratio(p * 100_000, LIMIT_KB), 3)),
                 ));
             }
             page = page.push(Block::KeyValues(kv));

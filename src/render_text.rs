@@ -1,5 +1,7 @@
 //! Rendu terminal : texte brut, jamais plus de 80 colonnes, couleurs ANSI optionnelles.
 
+use crate::num::{ratio, Dec};
+use crate::prelude::*;
 use crate::view::{Block, Command, Page};
 
 pub const WIDTH: usize = 80;
@@ -43,7 +45,7 @@ pub fn wrap(text: &str, w: usize) -> Vec<String> {
         let mut word: String = word.to_string();
         while len(&word) > w {
             if !cur.is_empty() {
-                lines.push(std::mem::take(&mut cur));
+                lines.push(core::mem::take(&mut cur));
             }
             let head: String = word.chars().take(w).collect();
             word = word.chars().skip(w).collect();
@@ -55,7 +57,7 @@ pub fn wrap(text: &str, w: usize) -> Vec<String> {
             cur.push(' ');
             cur.push_str(&word);
         } else {
-            lines.push(std::mem::replace(&mut cur, word));
+            lines.push(core::mem::replace(&mut cur, word));
         }
     }
     if !cur.is_empty() {
@@ -72,7 +74,7 @@ pub fn column_widths(headers: &[String], rows: &[Vec<String>], max: usize) -> Ve
             rows.iter()
                 .filter_map(|r| r.get(i))
                 .map(|c| len(c))
-                .chain(std::iter::once(len(&headers[i])))
+                .chain(core::iter::once(len(&headers[i])))
                 .max()
                 .unwrap_or(1)
                 .max(1)
@@ -94,7 +96,7 @@ fn table(headers: &[String], rows: &[Vec<String>], color: bool, out: &mut Vec<St
     let w = column_widths(headers, rows, WIDTH);
     let rule = |l: &str, m: &str, r: &str| {
         let parts: Vec<String> = w.iter().map(|n| "─".repeat(n + 2)).collect();
-        format!("{l}{}{r}", parts.join(m))
+        format!("{l}{}{r}", join(&parts, m))
     };
     let line = |cells: &[String], bold: bool| {
         let parts: Vec<String> = w
@@ -109,7 +111,7 @@ fn table(headers: &[String], rows: &[Vec<String>], color: bool, out: &mut Vec<St
                 }
             })
             .collect();
-        format!("│ {} │", parts.join(" │ "))
+        format!("│ {} │", join(&parts, " │ "))
     };
     out.push(rule("┌", "┬", "┐"));
     out.push(line(headers, true));
@@ -120,18 +122,14 @@ fn table(headers: &[String], rows: &[Vec<String>], color: bool, out: &mut Vec<St
     out.push(rule("└", "┴", "┘"));
 }
 
-fn bars(items: &[(String, f64)], color: bool, out: &mut Vec<String>) {
-    let max = items.iter().map(|(_, v)| *v).fold(0.0_f64, f64::max);
+fn bars(items: &[(String, Dec)], color: bool, out: &mut Vec<String>) {
+    let max = items.iter().map(|(_, v)| v.0).max().unwrap_or(0);
     let label_w = items.iter().map(|(l, _)| len(l)).max().unwrap_or(0).min(24);
-    let vals: Vec<String> = items.iter().map(|(_, v)| format!("{v:.1}")).collect();
+    let vals: Vec<String> = items.iter().map(|(_, v)| v.tenths()).collect();
     let val_w = vals.iter().map(|v| len(v)).max().unwrap_or(0);
     let bar_w = WIDTH.saturating_sub(label_w + val_w + 2);
     for ((label, v), val) in items.iter().zip(&vals) {
-        let n = if max > 0.0 {
-            ((v / max) * bar_w as f64).round() as usize
-        } else {
-            0
-        };
+        let n = ratio(v.0 * bar_w as u64, max) as usize;
         let bar = format!("{}{}", "█".repeat(n), " ".repeat(bar_w - n));
         out.push(format!(
             "{} {} {val:>val_w$}",
@@ -153,11 +151,11 @@ pub fn curl_command(base: &str, c: &Command, width: usize) -> Vec<String> {
         .iter()
         .map(|(k, v)| format!("-d '{k}={v}'"))
         .collect();
-    let one = std::iter::once("curl -sL".to_string())
+    let one = core::iter::once("curl -sL".to_string())
         .chain(data.iter().cloned())
-        .chain(std::iter::once(url.clone()))
-        .collect::<Vec<_>>()
-        .join(" ");
+        .chain(core::iter::once(url.clone()))
+        .collect::<Vec<_>>();
+    let one = join(&one, " ");
     if len(&one) <= width {
         return vec![one];
     }
@@ -171,7 +169,7 @@ pub fn curl_command(base: &str, c: &Command, width: usize) -> Vec<String> {
 }
 
 /// Barres seules (réutilisées par l'animation).
-pub fn bar_lines(items: &[(String, f64)], color: bool) -> Vec<String> {
+pub fn bar_lines(items: &[(String, Dec)], color: bool) -> Vec<String> {
     let mut out = Vec::new();
     bars(items, color, &mut out);
     out
@@ -197,7 +195,7 @@ pub fn header(page: &Page, color: bool) -> Vec<String> {
             .iter()
             .map(|l| format!("{} {}", l.label, l.href))
             .collect();
-        for l in wrap(&nav.join("  ·  "), WIDTH) {
+        for l in wrap(&join(&nav, "  ·  "), WIDTH) {
             out.push(paint(&l, "2", color));
         }
     }
@@ -310,5 +308,5 @@ pub fn render(page: &Page, base: &str, color: bool) -> String {
         color,
     ));
     out.push(String::new());
-    out.join("\n")
+    join(&out, "\n")
 }

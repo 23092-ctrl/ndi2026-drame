@@ -17,15 +17,16 @@
 
 ## Le dRAMe de la pénurie (Montpellier)
 - **Rendus attendus** : l'image publiée sur un registre public (`tools/publier.sh`) et le dépôt, pour que le jury lise le `Dockerfile`. C'est le leader qui dépose.
-- Mesuré le 3 déc. : **DISK USAGE 241 Ko / CONTENT SIZE 118 Ko**, une couche, binaire de 114 580 octets. Le détail des techniques est dans le `README` (section dRAMe).
-- Historique de la taille de l'image : axum + tokio 800 Ko → bibliothèque standard seule 505 Ko → nightly `build-std` 290 Ko → `opt-level=s`, arrêt immédiat et couche unique **241 Ko**.
+- **Projet dédié** (`drame/`), indépendant du sujet national et de curl-moi ça : un site d'une page sur l'éco-conception de l'image, servi par un serveur Rust `no_std` de 2 958 octets. Mesuré le 3 déc. : **DISK USAGE 11,4 Ko**, `docker save` 10,5 Ko, une couche, un seul fichier (un bloc de 4 Ko), 16 Ko de mémoire au pic après 2 000 requêtes. Techniques dans le `README` (section dRAMe).
+- À confirmer par le leader : le défi demande que l'image contienne « votre projet (pas d'image vide) ». Notre projet dRAMe est ce site ; si le jury exige le projet national, l'image complète de l'application est prête (`Dockerfile.app`, 70,5 Ko).
+- Historique de la taille de l'image de l'application (`Dockerfile.app`) : axum + tokio 800 Ko → bibliothèque standard seule 505 Ko → nightly `build-std` 290 Ko → `opt-level=s`, arrêt immédiat et couche unique 241 Ko → sans flottants, sans résolveur DNS ni `printf`, sans tables de déroulement, `opt-level=z` 140 Ko → runtime sans std ni libc 90 Ko → binaire sous 9 blocs de 4 Ko et sans dossier `/data` 80 Ko → compresseur maison (LZMA + filtre x86, décompresseur de 2 Ko) à la place d'UPX, 8 blocs **70,5 Ko**.
 - Le jury teste **hors ligne** : l'image démarre avec `--network none` (contrôlé par `tools/verif_defis.sh`).
-- Le Docker du jury peut compter différemment : avec containerd, DISK USAGE vaut environ deux fois CONTENT SIZE ; sur overlay2, on lit environ 120 Ko.
+- Le Docker du jury peut compter différemment : avec containerd, DISK USAGE vaut environ deux fois CONTENT SIZE ; sur overlay2, on lit environ 40 Ko. Dans les deux cas Docker arrondit chaque fichier au bloc de 4 Ko : le build échoue si le binaire dépasse 32 768 octets, pour ne pas perdre 4 Ko sans le voir.
 - Bonus P = NP : démonstration humoristique dans le `README`.
 
 ## Prends tes ailes ! (isty Mantes) — au plus 300 Mo, jugé sur les techniques
 - **Vitrine pour le jury : `/memoire`**, en web et en terminal. Elle montre les mesures en direct (mémoire résidente, pic, part de la limite de 300 Mo), le poids de la page d'accueil et la liste des techniques (`pages::TECHNIQUES`).
-- Mesuré le 3 déc. sur l'image Docker, après **2 000 requêtes dont 200 en parallèle** (toutes en 200, en 4,3 s) : **376 Ko de mémoire résidente, pic de 384 Ko, soit 0,125 % de la limite** (image précédente). Avec l'image finale : 280 Ko au démarrage, **pic de 504 Ko** après 2 000 requêtes (200 en parallèle) et une série de requêtes piégées (malformées, trop grosses, encodage invalide), toutes refusées proprement. `docker stats` donne 1,75 Mio pour tout le conteneur.
+- Mesuré le 3 déc. sur l'image Docker (runtime sans std) : processus serveur à **108 Ko** de mémoire résidente au démarrage, **108 Ko au pic** après 2 000 requêtes dont 200 en parallèle (toutes en 200, en 4,3 s), 200 ajouts simultanés (aucun perdu) et des requêtes piégées (corps trop gros 413, encodage invalide), soit **0,035 % de la limite**. Le parent n'alloue rien par requête : chaque connexion vit dans un processus fils dont la mémoire est rendue au système à la fin. `docker stats` donne 1,17 Mio pour tout le conteneur. La version à threads (Vercel) : 280 Ko au démarrage, pic de 504 Ko.
 - Côté navigateur, mesuré dans Chromium (`tools/mesure_navigateur.py`) : 1 requête par page, moins de 4 Ko, 55 à 96 nœuds DOM. Le tas JS est de 662 Ko, contre 627 Ko pour `about:blank` : la page n'ajoute que **35 Ko** au minimum du navigateur.
 
   | page | tas JS | nœuds DOM | requêtes | octets reçus |

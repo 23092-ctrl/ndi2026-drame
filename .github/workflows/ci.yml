@@ -15,6 +15,13 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+      - run: cargo clippy --lib --no-default-features -- -D warnings
+      - name: Runtime sans std (tiny/)
+        working-directory: tiny
+        run: cargo fmt --check && cargo clippy -- -D warnings
+      - name: Serveur du défi dRAMe (drame/)
+        working-directory: drame
+        run: cargo fmt --check && cargo clippy -- -D warnings
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-llvm-cov,cargo-audit
@@ -35,7 +42,7 @@ jobs:
           docker image inspect ndi2026-drame --format 'Taille : {{.Size}} octets' | tee -a "$GITHUB_STEP_SUMMARY"
           docker run -d --rm --name app -p 8080:8080 ndi2026-drame
           sleep 1
-          curl -sf http://localhost:8080/healthz
+          curl -sf http://localhost:8080/ | grep -q "<title>Le dRAMe"
           curl -s http://localhost:8080/ | head -5
           docker stop app
 

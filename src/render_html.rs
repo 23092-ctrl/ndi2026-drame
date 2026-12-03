@@ -1,5 +1,7 @@
 //! Rendu navigateur : HTML serveur, CSS embarquée, zéro requête tierce.
 
+use crate::num::{fixed, ratio};
+use crate::prelude::*;
 use crate::view::{Block, Page};
 
 const CSS: &str = include_str!("../assets/style.css");
@@ -43,11 +45,11 @@ pub fn render(page: &Page) -> String {
         match b {
             Block::Banner(lines) => h.push_str(&format!(
                 "<pre class=\"banner\" aria-hidden=\"true\">{}</pre>",
-                esc(&lines.join("\n"))
+                esc(&join(lines, "\n"))
             )),
             Block::Lines(lines) => {
                 let parts: Vec<String> = lines.iter().map(|l| esc(l)).collect();
-                h.push_str(&format!("<p class=\"lead\">{}</p>", parts.join("<br>")));
+                h.push_str(&format!("<p class=\"lead\">{}</p>", join(&parts, "<br>")));
             }
             Block::Commands(cmds) => {
                 h.push_str("<ul class=\"links\">");
@@ -68,7 +70,7 @@ pub fn render(page: &Page) -> String {
                         h.push_str(&format!(
                             "<li>{} <code>curl {} {}</code></li>",
                             esc(&c.label),
-                            esc(&d.join(" ")),
+                            esc(&join(&d, " ")),
                             esc(&c.path)
                         ));
                     }
@@ -143,13 +145,15 @@ pub fn render(page: &Page) -> String {
                 h.push_str(&format!("<button>{}</button></form>", esc(submit)));
             }
             Block::Bars(items) => {
-                let max = items.iter().map(|(_, v)| *v).fold(0.0_f64, f64::max);
+                let max = items.iter().map(|(_, v)| v.0).max().unwrap_or(0);
                 h.push_str("<ul class=\"bars\">");
                 for (l, v) in items {
-                    let pct = if max > 0.0 { v / max * 100.0 } else { 0.0 };
+                    // Dixièmes de pour cent.
+                    let pct = fixed(ratio(v.0 * 1000, max), 1);
                     h.push_str(&format!(
-                        "<li><span>{}</span><span class=\"bar\" style=\"width:{pct:.1}%\"></span><b>{v:.1}</b></li>",
-                        esc(l)
+                        "<li><span>{}</span><span class=\"bar\" style=\"width:{pct}%\"></span><b>{}</b></li>",
+                        esc(l),
+                        v.tenths()
                     ));
                 }
                 h.push_str("</ul>");

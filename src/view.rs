@@ -1,6 +1,9 @@
 //! Modèle de vue indépendant du rendu : chaque page est décrite une seule fois,
 //! puis rendue en HTML (navigateur) ou en texte 80 colonnes (curl).
 
+use crate::num::Dec;
+use crate::prelude::*;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Link {
     pub label: String,
@@ -86,7 +89,7 @@ pub enum Block {
         headers: Vec<String>,
         rows: Vec<Vec<String>>,
     },
-    Bars(Vec<(String, f64)>),
+    Bars(Vec<(String, Dec)>),
 }
 
 #[derive(Debug, Clone, PartialEq)]

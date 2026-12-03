@@ -1,0 +1,28 @@
+# Runtime de l'image dRAMe : ni bibliothèque standard ni libc, appels système Linux
+# directs. Les pages, rendus et routes sont ceux de la bibliothèque `ndi`.
+[package]
+name = "ndi-tiny"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+ndi = { path = "..", default-features = false }
+
+[[bin]]
+name = "app"
+path = "src/main.rs"
+test = false
+bench = false
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

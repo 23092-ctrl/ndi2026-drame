@@ -1,1 +1,4 @@
 target/
+pack/payload.bin
+pack/src/params.rs
+__pycache__/

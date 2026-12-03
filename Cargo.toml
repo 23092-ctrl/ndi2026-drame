@@ -6,6 +6,13 @@ edition = "2021"
 [[bin]]
 name = "app"
 path = "src/main.rs"
+required-features = ["std"]
+
+[features]
+default = ["std"]
+# Serveur à threads, fichier de données, /proc : tout ce qui demande la bibliothèque standard.
+# Sans elle (tiny/, image dRAMe), la bibliothèque n'utilise que core et alloc.
+std = []
 
 # Aucune dépendance : bibliothèque standard uniquement (défis dRAMe et mémoire).
 [dependencies]

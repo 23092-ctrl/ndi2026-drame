@@ -1,5 +1,6 @@
 use ndi::data::Store;
 use ndi::negotiate::{negotiate, Format};
+use ndi::num::Dec;
 use ndi::render_text::{column_widths, fit, render, wrap, WIDTH};
 use ndi::view::{Block, Page};
 use ndi::{pages, render_html};
@@ -74,8 +75,11 @@ fn stress_long_content_still_fits() {
             rows: vec![vec![long.clone(), long.clone(), long]],
         })
         .push(Block::Bars(vec![
-            ("étiquette très très longue qui déborde".into(), 1e9),
-            ("b".into(), 0.0),
+            (
+                "étiquette très très longue qui déborde".into(),
+                Dec(100_000_000_000),
+            ),
+            ("b".into(), Dec(0)),
         ]));
     assert_fits(&render(
         &p,

@@ -1,6 +1,35 @@
+//! Pages, rendus et routes. Sans la fonctionnalité `std`, la bibliothèque n'utilise
+//! que `core` et `alloc` : l'image dRAMe fournit son propre runtime (`tiny/`).
+#![cfg_attr(not(feature = "std"), no_std)]
+
+extern crate alloc;
+
+/// Types d'`alloc` utilisés partout (déjà dans le prélude avec std).
+#[allow(unused_imports)]
+mod prelude {
+    pub use crate::join;
+    pub use alloc::borrow::ToOwned;
+    pub use alloc::string::{String, ToString};
+    pub use alloc::vec::Vec;
+    pub use alloc::{format, vec};
+}
+
+/// `parts.join(sep)` sans la version générique de la bibliothèque (800 octets de binaire).
+pub fn join<S: AsRef<str>>(parts: &[S], sep: &str) -> String {
+    let mut out = String::new();
+    for (i, p) in parts.iter().enumerate() {
+        if i > 0 {
+            out.push_str(sep);
+        }
+        out.push_str(p.as_ref());
+    }
+    out
+}
+
 pub mod data;
 pub mod http;
 pub mod negotiate;
+pub mod num;
 pub mod pages;
 pub mod render_html;
 pub mod render_text;
@@ -9,6 +38,8 @@ pub mod view;
 use data::{items_json, NewItem, Store};
 use http::{form, Request, Response};
 use negotiate::{negotiate, Format};
+use num::Dec;
+use prelude::*;
 use view::Page;
 
 const JSON: &str = "application/json";
@@ -91,11 +122,11 @@ fn animation(store: &Store, req: &Request) -> Response {
     let totals = store.totals_by_category();
     let mut head = render_text::header(&Page::new("Statistiques animées", Vec::new()), true);
     head.push(String::new());
-    let head = head.join("\n") + "\n";
+    let head = join(&head, "\n") + "\n";
     let frame = |k: usize| -> String {
-        let scaled: Vec<(String, f64)> = totals
+        let scaled: Vec<(String, Dec)> = totals
             .iter()
-            .map(|(c, v)| (c.clone(), v * k as f64 / STEPS as f64))
+            .map(|(c, v)| (c.clone(), v.scale(k as u64, STEPS as u64)))
             .collect();
         render_text::bar_lines(&scaled, true)
             .iter()
@@ -114,7 +145,19 @@ fn animation(store: &Store, req: &Request) -> Response {
     res.header("Vary", "Accept, User-Agent")
 }
 
+/// Lit /proc/self/status (Linux) pour la page `/memoire`.
+#[cfg(feature = "std")]
+pub fn proc_status() -> Option<String> {
+    std::fs::read_to_string("/proc/self/status").ok()
+}
+
+#[cfg(feature = "std")]
 pub fn handle(store: &Store, req: &Request) -> Response {
+    handle_with(store, req, proc_status)
+}
+
+/// Routes ; `status` fournit le contenu de /proc/self/status.
+pub fn handle_with(store: &Store, req: &Request, status: fn() -> Option<String>) -> Response {
     let get = matches!(req.method.as_str(), "GET" | "HEAD");
     let segments: Vec<&str> = req.path.trim_matches('/').split('/').collect();
     match (get, req.method.as_str(), &segments[..]) {
@@ -129,7 +172,7 @@ pub fn handle(store: &Store, req: &Request) -> Response {
         (true, _, ["stats"]) => render(200, &pages::stats(store), req),
         (true, _, ["anim"]) => animation(store, req),
         (true, _, ["memoire"]) => {
-            let status = std::fs::read_to_string("/proc/self/status").ok();
+            let status = status();
             let page_bytes = render_html::render(&pages::home()).len();
             render(200, &pages::memory(status.as_deref(), page_bytes), req)
         }

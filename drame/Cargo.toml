@@ -1,0 +1,25 @@
+# Image du défi dRAMe : un serveur HTTP qui sert un site d'une page, en un seul
+# binaire de moins de 4 Ko, sans bibliothèque standard ni libc.
+[package]
+name = "drame"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "app"
+path = "src/main.rs"
+test = false
+bench = false
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

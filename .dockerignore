@@ -1,3 +1,7 @@
 target
+*/target
 .git
 docs
+vercel
+pack/payload.bin
+pack/src/params.rs

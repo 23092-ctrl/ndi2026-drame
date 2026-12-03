@@ -1,6 +1,7 @@
 use ndi::data::{json_str, NewItem, Store};
 use ndi::handle;
 use ndi::http::{Request, Response};
+use ndi::num::Dec;
 use ndi::{pages, render_text};
 
 fn input(name: &str, category: &str, value: &str) -> NewItem {
@@ -24,7 +25,7 @@ fn post(store: &Store, target: &str, body: &str) -> Response {
 fn validation_accepts_french_decimal_and_normalises_spaces() {
     assert_eq!(
         input("  Zulu\t le\nretour ", "Sud", "12,5").validate(),
-        Ok(("Zulu le retour".into(), "Sud".into(), 12.5))
+        Ok(("Zulu le retour".into(), "Sud".into(), Dec(1250)))
     );
 }
 
@@ -54,7 +55,7 @@ fn persistence_round_trip() {
     s.add(&input("Zulu\ttab", "Sud", "4,2")).unwrap();
     let reopened = Store::open(file.clone()).unwrap();
     let it = reopened.get(6).unwrap();
-    assert_eq!((it.name.as_str(), it.value), ("Zulu tab", 4.2));
+    assert_eq!((it.name.as_str(), it.value), ("Zulu tab", Dec(420)));
     std::fs::write(&file, "pas\tun\tfichier valide\n").unwrap();
     assert!(Store::open(file.clone()).is_err());
     std::fs::remove_file(&file).unwrap();
@@ -84,7 +85,7 @@ fn post_valid_redirects_to_new_item() {
     assert_eq!(r.status, 303);
     assert_eq!(r.get_header("location"), Some("/items/6"));
     let it = store.get(6).unwrap();
-    assert_eq!((it.name.as_str(), it.value), ("Récif Sud", 3.5));
+    assert_eq!((it.name.as_str(), it.value), ("Récif Sud", Dec(350)));
 }
 
 #[test]
